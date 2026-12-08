@@ -211,7 +211,8 @@ def test_worker_runs_typed_build_once_and_keeps_replay_cursor_private(
     assert "content" not in str(manifest)
     assert "path" not in str(manifest).lower()
     history_path = tmp_path / ".project" / "omnix_remote_sessions.json"
-    assert stat.S_IMODE(history_path.stat().st_mode) == 0o600
+    if sys.platform != "win32":
+        assert stat.S_IMODE(history_path.stat().st_mode) == 0o600
     history = json.loads(history_path.read_text(encoding="utf-8"))
     assert history["sessions"][api.delivery["request"]["session_id"]]["terminal"] is True
 
