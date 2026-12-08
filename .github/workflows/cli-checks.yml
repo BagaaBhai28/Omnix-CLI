@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ["cli/engine/**", "cli/terminal/**", "packaging/**", ".github/workflows/cli-*.yml"]
   push:
-    branches: [main]
+    branches: [main, validation/windows-workflow]
     paths: ["cli/engine/**", "cli/terminal/**", "packaging/**", ".github/workflows/cli-*.yml"]
   workflow_dispatch:
 
@@ -68,3 +68,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & cli/terminal/target/release/omnix.exe blueprint --workspace $workspace
           exit $LASTEXITCODE
+      - name: Native UTF-8 bridge smoke test
+        run: |
+          @'
+          import json, os, pathlib, subprocess, tempfile
+          root = pathlib.Path.cwd()
+          python = root / "cli/engine/.venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          binary = root / "cli/terminal/target/release" / ("omnix.exe" if os.name == "nt" else "omnix")
+          env = {**os.environ, "OMNIX_PYTHON": str(python), "PYTHONIOENCODING": "utf-8"}
+          name = "Caf\u00e9 \u4e2d\u6587 \U0001f680"
+          with tempfile.TemporaryDirectory(prefix="Omnix Projects ") as temp:
+              workspace = pathlib.Path(temp) / name
+              workspace.mkdir()
+              subprocess.run([str(binary), "init", "--workspace", str(workspace), "--project-name", name], env=env, check=True, capture_output=True, timeout=30)
+              env["PYTHONIOENCODING"] = "cp1252"
+              result = subprocess.run([str(binary), "--plain", "--workspace", str(workspace)], input=b"/models\n/exit\n", env=env, capture_output=True, timeout=30)
+              assert result.returncode == 0, repr(result.stderr)
+              text = result.stdout.decode("utf-8")
+              assert name in text, repr(text)
+              assert "provider" in text.lower(), repr(text)
+              print("Native bridge Unicode workspace and local command passed.")
+          '@ | python -
