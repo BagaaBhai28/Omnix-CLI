@@ -60,5 +60,7 @@ jobs:
         with:
           name: omnix-windows-desktop-pr106-python313
           path: desktop-candidate/
+          # The checksum manifest includes wheelhouse/.gitignore created by uv.
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
