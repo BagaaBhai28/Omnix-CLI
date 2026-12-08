@@ -17,7 +17,7 @@ jobs:
       - name: Verify product source matches PR candidate
         shell: pwsh
         run: |
-          git diff --exit-code 1da70dc69bc2fd2553ec02c668c7bc173750c66b -- cli/engine cli/terminal
+          git diff --exit-code 74ce83fcc76190cde07093ad4c7fb8958b5d3a71 -- cli/engine cli/terminal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
