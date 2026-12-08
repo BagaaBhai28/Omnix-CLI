@@ -1,6 +1,6 @@
 # Windows 11 desktop validation candidate
 
-This is a test build of PR #106 at commit 1da70dc69bc2fd2553ec02c668c7bc173750c66b.
+This is a test build of PR #106 at commit 8661143345de60f9f4b539b66fc4b5989d7c5edf.
 It is not an installer or a supported public Windows release.
 
 Requirements: Windows 11 x64, Python 3.13 x64, and Windows Terminal.
@@ -24,7 +24,7 @@ Start:
 
     python launch.py --fixture
 
-The native full-screen Rust UI is unchanged. The opt-in fixture replaces only
+The fixture leaves the native full-screen Rust UI unchanged. The opt-in fixture replaces only
 `/ping master` with a 60-second local process so Ctrl+C can be tested without model
 credentials or API calls. Avoid model/account commands outside this probe.
 

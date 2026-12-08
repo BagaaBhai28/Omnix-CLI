@@ -17,7 +17,7 @@ jobs:
       - name: Verify product source matches PR candidate
         shell: pwsh
         run: |
-          git diff --exit-code 74ce83fcc76190cde07093ad4c7fb8958b5d3a71 -- cli/engine cli/terminal
+          git diff --exit-code 8661143345de60f9f4b539b66fc4b5989d7c5edf -- cli/engine cli/terminal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
@@ -40,6 +40,8 @@ jobs:
           @'
           import hashlib, json, pathlib
           root = pathlib.Path("desktop-candidate")
+          readme = (root / "README.md").read_text(encoding="utf-8")
+          assert "8661143345de60f9f4b539b66fc4b5989d7c5edf" in readme, "Desktop README must identify the verified PR source"
           manifest = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in sorted(root.rglob("*")) if p.is_file()}
           (root / "checksums.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
