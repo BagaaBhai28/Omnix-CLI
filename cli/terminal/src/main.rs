@@ -10,6 +10,10 @@ use std::{
     time::Duration,
 };
 
+#[cfg(not(windows))]
+use crossterm::event::{
+    KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
+};
 use crossterm::{
     cursor::{SetCursorStyle, Show},
     event::{
@@ -18,10 +22,6 @@ use crossterm::{
     },
     execute,
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
-};
-#[cfg(not(windows))]
-use crossterm::event::{
-    KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
 };
 use ratatui::{
     Frame, Terminal,
