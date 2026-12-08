@@ -1,0 +1,64 @@
+name: Windows desktop validation candidate
+on:
+  push:
+    branches: [validation/windows-desktop]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    if: github.repository == 'BagaaBhai28/Omnix-CLI'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify product source matches PR candidate
+        shell: pwsh
+        run: |
+          git diff --exit-code 1da70dc69bc2fd2553ec02c668c7bc173750c66b -- cli/engine cli/terminal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: python -m pip install uv==0.11.22
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable build --locked --release --manifest-path cli/terminal/Cargo.toml
+      - name: Assemble offline desktop candidate
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop-candidate/wheelhouse | Out-Null
+          Copy-Item packaging/desktop-validation/* desktop-candidate/ -Recurse
+          Copy-Item cli/terminal/target/release/omnix.exe desktop-candidate/
+          uv build --wheel --out-dir desktop-candidate/wheelhouse cli/engine
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv export --directory cli/engine --locked --no-dev --no-emit-project --format requirements.txt --output-file ../../desktop-candidate/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip download --only-binary=:all: --require-hashes -r desktop-candidate/requirements.txt --dest desktop-candidate/wheelhouse
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import hashlib, json, pathlib
+          root = pathlib.Path("desktop-candidate")
+          manifest = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in sorted(root.rglob("*")) if p.is_file()}
+          (root / "checksums.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify offline setup and native command
+        run: python desktop-candidate/prepare.py
+      - name: Remove verification-only runtime
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path desktop-candidate).Path
+          foreach ($name in @('runtime', 'validation-workspace')) {
+            $target = [System.IO.Path]::GetFullPath((Join-Path $root $name))
+            if (-not $target.StartsWith($root + [System.IO.Path]::DirectorySeparatorChar)) { throw "Unexpected cleanup path" }
+            if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: omnix-windows-desktop-pr106-python313
+          path: desktop-candidate/
+          retention-days: 7
+          if-no-files-found: error
